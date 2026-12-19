@@ -27,6 +27,24 @@
       </form>
     </section>
 
+    <!-- Pop-up Pilihan Setelah Login -->
+    <div id="choice-modal" class="modal-overlay hidden">
+      <div class="card modal-card">
+        <h2>Mau catat apa hari ini?</h2>
+        <p class="subtitle">Pilih menu yang mau dibuka dulu</p>
+        <div class="modal-actions">
+          <button type="button" id="pick-daily" class="choice-btn choice-daily">
+            <strong>Transaksi Harian</strong>
+            <small>Pemasukan, pengeluaran & recap</small>
+          </button>
+          <button type="button" id="pick-savings" class="choice-btn choice-savings">
+            <strong>Tabungan</strong>
+            <small>Catat setoran & cek total tabungan</small>
+          </button>
+        </div>
+      </div>
+    </div>
+
     <!-- Aplikasi Utama -->
     <div id="app-section" class="hidden">
       <header class="app-header">
@@ -37,95 +55,134 @@
         <button type="button" id="btn-logout" class="btn-del">Keluar</button>
       </header>
 
-      <!-- Ringkasan Bulanan -->
-      <section class="card">
-        <div class="section-head">
-          <h2>Recap Bulanan</h2>
-          <input type="month" id="filter-month" />
-        </div>
-       <div class="summary-grid">
-  <div class="summary-box income">
-    <div class="ring" id="ring-income" style="--pct: 0; --ring-color: #73bf69;">
-      <span class="ring-pct" id="pct-income">0%</span>
-    </div>
-    <span>Pemasukan</span>
-    <strong id="month-income">Rp0</strong>
-  </div>
-  <div class="summary-box expense">
-    <div class="ring" id="ring-expense" style="--pct: 0; --ring-color: #f2495c;">
-      <span class="ring-pct" id="pct-expense">0%</span>
-    </div>
-    <span>Pengeluaran</span>
-    <strong id="month-expense">Rp0</strong>
-  </div>
-  <div class="summary-box balance">
-    <div class="ring" id="ring-balance" style="--pct: 0; --ring-color: #5794f2;">
-      <span class="ring-pct" id="pct-balance">0%</span>
-    </div>
-    <span>Sisa Saldo</span>
-    <strong id="month-balance">Rp0</strong>
-  </div>
-</div>
-          <div class="summary-box expense">
-            <span>Pengeluaran</span>
-            <strong id="month-expense">Rp0</strong>
-          </div>
-          <div class="summary-box balance">
-            <span>Sisa Saldo</span>
-            <strong id="month-balance">Rp0</strong>
-          </div>
-        </div>
-        <div id="category-breakdown" class="breakdown"></div>
-      </section>
+      <!-- Tombol Terpisah Menu -->
+      <div class="nav-switch">
+        <button type="button" id="nav-daily" class="nav-btn active">Transaksi Harian</button>
+        <button type="button" id="nav-savings" class="nav-btn">Tabungan</button>
+      </div>
 
-      <!-- Form Tambah Transaksi -->
-      <section class="card">
-        <h2>Catat Transaksi Baru</h2>
-        <form id="tx-form">
-          <div class="form-row">
-            <div class="field">
-              <label for="tx-type">Jenis</label>
-              <select id="tx-type">
-                <option value="expense">Pengeluaran</option>
-                <option value="income">Pemasukan</option>
-              </select>
-            </div>
-            <div class="field">
-              <label for="tx-date">Tanggal</label>
-              <input type="date" id="tx-date" required />
+      <!-- VIEW 1: Transaksi Harian -->
+      <div id="daily-view" class="view-stack">
+        <section class="card">
+          <div class="section-head">
+            <h2 id="recap-title">Recap Bulanan</h2>
+            <div class="recap-controls">
+              <div class="mode-toggle">
+                <button type="button" id="btn-mode-month" class="mode-btn active">Bulanan</button>
+                <button type="button" id="btn-mode-year" class="mode-btn">Tahunan</button>
+              </div>
+              <input type="month" id="filter-month" />
+              <input type="number" id="filter-year" class="hidden" min="2020" max="2099" />
             </div>
           </div>
-
-          <div class="field">
-            <label for="tx-name">Nama Barang / Keterangan</label>
-            <input type="text" id="tx-name" placeholder="Contoh: Kopi susu, Bensin, Gaji" required />
+          <div class="summary-grid">
+            <div class="summary-box income">
+              <div class="ring" id="ring-income" style="--pct: 0; --ring-color: #73bf69;">
+                <span class="ring-pct" id="pct-income">0%</span>
+              </div>
+              <span>Pemasukan</span>
+              <strong id="month-income">Rp0</strong>
+            </div>
+            <div class="summary-box expense">
+              <div class="ring" id="ring-expense" style="--pct: 0; --ring-color: #f2495c;">
+                <span class="ring-pct" id="pct-expense">0%</span>
+              </div>
+              <span>Pengeluaran</span>
+              <strong id="month-expense">Rp0</strong>
+            </div>
+            <div class="summary-box balance">
+              <div class="ring" id="ring-balance" style="--pct: 0; --ring-color: #5794f2;">
+                <span class="ring-pct" id="pct-balance">0%</span>
+              </div>
+              <span>Sisa Saldo</span>
+              <strong id="month-balance">Rp0</strong>
+            </div>
           </div>
+          <div id="category-breakdown" class="breakdown"></div>
+        </section>
 
-          <div class="form-row">
+        <section class="card">
+          <h2>Catat Transaksi Baru</h2>
+          <form id="tx-form">
+            <div class="form-row">
+              <div class="field">
+                <label for="tx-type">Jenis</label>
+                <select id="tx-type">
+                  <option value="expense">Pengeluaran</option>
+                  <option value="income">Pemasukan</option>
+                </select>
+              </div>
+              <div class="field">
+                <label for="tx-date">Tanggal</label>
+                <input type="date" id="tx-date" required />
+              </div>
+            </div>
+
             <div class="field">
-              <label for="tx-category">Kategori</label>
-              <select id="tx-category" required></select>
+              <label for="tx-name">Nama Barang / Keterangan</label>
+              <input type="text" id="tx-name" placeholder="Contoh: Kopi susu, Bensin, Gaji" required />
+            </div>
+
+            <div class="form-row">
+              <div class="field">
+                <label for="tx-category">Kategori</label>
+                <select id="tx-category" required></select>
+              </div>
+              <div class="field">
+                <label for="tx-amount">Nominal (Rp)</label>
+                <input type="text" id="tx-amount" inputmode="numeric" placeholder="25,000" required />
+              </div>
+            </div>
+
+            <button type="submit" class="btn-primary" id="btn-save">Simpan Transaksi</button>
+            <p id="app-status" class="status-text"></p>
+          </form>
+        </section>
+
+        <section class="card">
+          <div class="section-head">
+            <h2>Recap Harian</h2>
+            <input type="date" id="filter-date" />
+          </div>
+          <p class="daily-total" id="daily-summary"></p>
+          <ul id="tx-list" class="tx-list"></ul>
+        </section>
+      </div>
+
+      <!-- VIEW 2: Tabungan -->
+      <div id="savings-view" class="view-stack hidden">
+        <section class="card savings-hero">
+          <span class="savings-label">Total Tabungan Terkumpul</span>
+          <strong class="savings-total" id="savings-total">Rp0</strong>
+        </section>
+
+        <section class="card">
+          <h2>Catat Setoran Tabungan</h2>
+          <form id="sav-form">
+            <div class="form-row">
+              <div class="field">
+                <label for="sav-date">Tanggal</label>
+                <input type="date" id="sav-date" required />
+              </div>
+              <div class="field">
+                <label for="sav-amount">Nominal (Rp)</label>
+                <input type="text" id="sav-amount" inputmode="numeric" placeholder="100,000" required />
+              </div>
             </div>
             <div class="field">
-              <label for="tx-amount">Nominal (Rp)</label>
-              <input type="text" id="tx-amount" inputmode="numeric" placeholder="25,000" required />
+              <label for="sav-name">Tujuan / Keterangan Tabungan</label>
+              <input type="text" id="sav-name" placeholder="Contoh: Dana darurat, Liburan, Beli HP" required />
             </div>
-          </div>
+            <button type="submit" class="btn-primary btn-savings" id="btn-sav-save">Simpan Tabungan</button>
+            <p id="sav-status" class="status-text"></p>
+          </form>
+        </section>
 
-          <button type="submit" class="btn-primary" id="btn-save">Simpan Transaksi</button>
-          <p id="app-status" class="status-text"></p>
-        </form>
-      </section>
-
-      <!-- Recap Harian -->
-      <section class="card">
-        <div class="section-head">
-          <h2>Recap Harian</h2>
-          <input type="date" id="filter-date" />
-        </div>
-        <p class="daily-total" id="daily-summary"></p>
-        <ul id="tx-list" class="tx-list"></ul>
-      </section>
+        <section class="card">
+          <h2>Riwayat Tabungan</h2>
+          <ul id="sav-list" class="tx-list"></ul>
+        </section>
+      </div>
     </div>
   </div>
 

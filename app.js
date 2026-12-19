@@ -34,8 +34,20 @@ function formatRupiah(num) {
   }).format(num);
 }
 
-// Elemen Auth
+function bindCommaFormat(inputEl) {
+  inputEl.addEventListener('input', () => {
+    const digits = inputEl.value.replace(/\D/g, '');
+    inputEl.value = digits
+      ? digits.replace(/\B(?=(\d{3})+(?!\d))/g, ',')
+      : '';
+  });
+}
+
+// Elemen Auth & Modal
 const authSection = document.getElementById('auth-section');
+const choiceModal = document.getElementById('choice-modal');
+const pickDaily = document.getElementById('pick-daily');
+const pickSavings = document.getElementById('pick-savings');
 const appSection = document.getElementById('app-section');
 const loginForm = document.getElementById('login-form');
 const loginEmail = document.getElementById('login-email');
@@ -45,7 +57,13 @@ const authError = document.getElementById('auth-error');
 const btnLogout = document.getElementById('btn-logout');
 const userEmailEl = document.getElementById('user-email');
 
-// Elemen Aplikasi
+// Elemen Navigasi
+const navDaily = document.getElementById('nav-daily');
+const navSavings = document.getElementById('nav-savings');
+const dailyView = document.getElementById('daily-view');
+const savingsView = document.getElementById('savings-view');
+
+// Elemen Transaksi
 const form = document.getElementById('tx-form');
 const typeInput = document.getElementById('tx-type');
 const dateInput = document.getElementById('tx-date');
@@ -55,7 +73,11 @@ const amountInput = document.getElementById('tx-amount');
 const btnSave = document.getElementById('btn-save');
 const appStatus = document.getElementById('app-status');
 
+const recapTitle = document.getElementById('recap-title');
+const btnModeMonth = document.getElementById('btn-mode-month');
+const btnModeYear = document.getElementById('btn-mode-year');
 const filterMonth = document.getElementById('filter-month');
+const filterYear = document.getElementById('filter-year');
 const filterDate = document.getElementById('filter-date');
 
 const monthIncomeEl = document.getElementById('month-income');
@@ -66,7 +88,27 @@ const breakdownEl = document.getElementById('category-breakdown');
 const dailySummaryEl = document.getElementById('daily-summary');
 const txListEl = document.getElementById('tx-list');
 
+// Elemen Tabungan
+const savForm = document.getElementById('sav-form');
+const savDateInput = document.getElementById('sav-date');
+const savAmountInput = document.getElementById('sav-amount');
+const savNameInput = document.getElementById('sav-name');
+const btnSavSave = document.getElementById('btn-sav-save');
+const savStatus = document.getElementById('sav-status');
+const savTotalEl = document.getElementById('savings-total');
+const savListEl = document.getElementById('sav-list');
+
 let transactions = [];
+let savings = [];
+let recapMode = 'month';
+
+function switchView(view) {
+  const isDaily = view === 'daily';
+  dailyView.classList.toggle('hidden', !isDaily);
+  savingsView.classList.toggle('hidden', isDaily);
+  navDaily.classList.toggle('active', isDaily);
+  navSavings.classList.toggle('active', !isDaily);
+}
 
 function populateCategories() {
   const type = typeInput.value;
@@ -80,8 +122,10 @@ function populateCategories() {
 }
 
 function renderMonthly() {
-  const month = filterMonth.value;
-  const filtered = transactions.filter((t) => t.date.startsWith(month));
+  const period = recapMode === 'year'
+    ? String(filterYear.value)
+    : filterMonth.value;
+  const filtered = transactions.filter((t) => t.date.startsWith(period));
 
   let income = 0;
   let expense = 0;
@@ -185,9 +229,52 @@ function renderDaily() {
   });
 }
 
+function renderSavings() {
+  const total = savings.reduce((sum, s) => sum + Number(s.amount), 0);
+  savTotalEl.textContent = formatRupiah(total);
+  savListEl.innerHTML = '';
+
+  if (savings.length === 0) {
+    const empty = document.createElement('li');
+    empty.className = 'empty-state';
+    empty.textContent = 'Belum ada catatan tabungan.';
+    savListEl.appendChild(empty);
+    return;
+  }
+
+  savings.forEach((s) => {
+    const li = document.createElement('li');
+    li.className = 'tx-item';
+
+    const info = document.createElement('div');
+    info.className = 'tx-info';
+    const title = document.createElement('strong');
+    title.textContent = s.name;
+    const meta = document.createElement('small');
+    meta.textContent = s.date;
+    info.append(title, meta);
+
+    const right = document.createElement('div');
+    right.className = 'tx-right';
+    const amount = document.createElement('span');
+    amount.className = 'tx-amount income';
+    amount.textContent = `+${formatRupiah(Number(s.amount))}`;
+
+    const delBtn = document.createElement('button');
+    delBtn.className = 'btn-del';
+    delBtn.textContent = 'Hapus';
+    delBtn.addEventListener('click', () => deleteSaving(s.id));
+
+    right.append(amount, delBtn);
+    li.append(info, right);
+    savListEl.appendChild(li);
+  });
+}
+
 function renderAll() {
   renderMonthly();
   renderDaily();
+  renderSavings();
 }
 
 async function fetchTransactions() {
@@ -202,7 +289,23 @@ async function fetchTransactions() {
     return;
   }
   transactions = data || [];
-  renderAll();
+  renderMonthly();
+  renderDaily();
+}
+
+async function fetchSavings() {
+  const { data, error } = await db
+    .from('savings')
+    .select('*')
+    .order('date', { ascending: false })
+    .order('created_at', { ascending: false });
+
+  if (error) {
+    savStatus.textContent = 'Gagal memuat tabungan: ' + error.message;
+    return;
+  }
+  savings = data || [];
+  renderSavings();
 }
 
 async function deleteTransaction(id) {
@@ -212,23 +315,42 @@ async function deleteTransaction(id) {
     return;
   }
   transactions = transactions.filter((item) => item.id !== id);
-  renderAll();
+  renderMonthly();
+  renderDaily();
 }
 
-function showApp(user) {
+async function deleteSaving(id) {
+  const { error } = await db.from('savings').delete().eq('id', id);
+  if (error) {
+    savStatus.textContent = 'Gagal menghapus: ' + error.message;
+    return;
+  }
+  savings = savings.filter((item) => item.id !== id);
+  renderSavings();
+}
+
+function showApp(user, showPopup = false) {
   authSection.classList.add('hidden');
   appSection.classList.remove('hidden');
   userEmailEl.textContent = `Login sebagai ${user.email}`;
+  if (showPopup) {
+    choiceModal.classList.remove('hidden');
+  } else {
+    choiceModal.classList.add('hidden');
+  }
   fetchTransactions();
+  fetchSavings();
 }
 
 function showAuth() {
   appSection.classList.add('hidden');
+  choiceModal.classList.add('hidden');
   authSection.classList.remove('hidden');
   transactions = [];
+  savings = [];
 }
 
-// Event Login & Logout
+// Event Login, Logout & Modal
 loginForm.addEventListener('submit', async (e) => {
   e.preventDefault();
   authError.textContent = '';
@@ -247,18 +369,52 @@ loginForm.addEventListener('submit', async (e) => {
     authError.textContent = 'Login gagal: ' + error.message;
     return;
   }
-  showApp(data.user);
+  showApp(data.user, true);
 });
+
+pickDaily.addEventListener('click', () => {
+  choiceModal.classList.add('hidden');
+  switchView('daily');
+});
+
+pickSavings.addEventListener('click', () => {
+  choiceModal.classList.add('hidden');
+  switchView('savings');
+});
+
+navDaily.addEventListener('click', () => switchView('daily'));
+navSavings.addEventListener('click', () => switchView('savings'));
 
 btnLogout.addEventListener('click', async () => {
   await db.auth.signOut();
   showAuth();
 });
 
-// Event Aplikasi
+// Event Transaksi
 typeInput.addEventListener('change', populateCategories);
 filterMonth.addEventListener('change', renderMonthly);
+filterYear.addEventListener('input', renderMonthly);
 filterDate.addEventListener('change', renderDaily);
+
+btnModeMonth.addEventListener('click', () => {
+  recapMode = 'month';
+  recapTitle.textContent = 'Recap Bulanan';
+  btnModeMonth.classList.add('active');
+  btnModeYear.classList.remove('active');
+  filterMonth.classList.remove('hidden');
+  filterYear.classList.add('hidden');
+  renderMonthly();
+});
+
+btnModeYear.addEventListener('click', () => {
+  recapMode = 'year';
+  recapTitle.textContent = 'Recap Tahunan';
+  btnModeYear.classList.add('active');
+  btnModeMonth.classList.remove('active');
+  filterYear.classList.remove('hidden');
+  filterMonth.classList.add('hidden');
+  renderMonthly();
+});
 
 form.addEventListener('submit', async (e) => {
   e.preventDefault();
@@ -292,31 +448,64 @@ form.addEventListener('submit', async (e) => {
   transactions.unshift(data);
   filterDate.value = data.date;
   filterMonth.value = data.date.slice(0, 7);
+  filterYear.value = data.date.slice(0, 4);
   nameInput.value = '';
   amountInput.value = '';
   appStatus.textContent = 'Tersimpan ke Supabase!';
-  renderAll();
+  renderMonthly();
+  renderDaily();
   setTimeout(() => { appStatus.textContent = ''; }, 2000);
 });
 
-amountInput.addEventListener('input', () => {
-  const digits = amountInput.value.replace(/\D/g, '');
-  amountInput.value = digits
-    ? digits.replace(/\B(?=(\d{3})+(?!\d))/g, ',')
-    : '';
+// Event Tabungan
+savForm.addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const amount = Number(savAmountInput.value.replace(/\D/g, ''));
+  if (!savNameInput.value.trim() || amount <= 0) return;
+
+  btnSavSave.disabled = true;
+  savStatus.textContent = 'Menyimpan...';
+
+  const { data, error } = await db
+    .from('savings')
+    .insert({
+      date: savDateInput.value,
+      name: savNameInput.value.trim(),
+      amount
+    })
+    .select()
+    .single();
+
+  btnSavSave.disabled = false;
+
+  if (error) {
+    savStatus.textContent = 'Gagal menyimpan: ' + error.message;
+    return;
+  }
+
+  savings.unshift(data);
+  savNameInput.value = '';
+  savAmountInput.value = '';
+  savStatus.textContent = 'Tabungan tersimpan!';
+  renderSavings();
+  setTimeout(() => { savStatus.textContent = ''; }, 2000);
 });
 
+bindCommaFormat(amountInput);
+bindCommaFormat(savAmountInput);
 
 // Inisialisasi awal
 const today = getTodayISO();
 dateInput.value = today;
+savDateInput.value = today;
 filterDate.value = today;
 filterMonth.value = today.slice(0, 7);
+filterYear.value = today.slice(0, 4);
 populateCategories();
 
 db.auth.getSession().then(({ data: { session } }) => {
   if (session?.user) {
-    showApp(session.user);
+    showApp(session.user, false);
   } else {
     showAuth();
   }
