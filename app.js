@@ -1,4 +1,7 @@
-const STORAGE_KEY = 'recap_keuangan_data_v1';
+const SUPABASE_URL = 'https://kxpphlljqvtrawbhimjs.supabase.co';
+const SUPABASE_ANON_KEY = 'sb_publishable_9y5XtF3iFlKjJHYNwCE-Ew_NVbn9bEI';
+
+const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
 const CATEGORIES = {
   expense: [
@@ -31,25 +34,26 @@ function formatRupiah(num) {
   }).format(num);
 }
 
-function loadTransactions() {
-  try {
-    return JSON.parse(localStorage.getItem(STORAGE_KEY)) || [];
-  } catch {
-    return [];
-  }
-}
+// Elemen Auth
+const authSection = document.getElementById('auth-section');
+const appSection = document.getElementById('app-section');
+const loginForm = document.getElementById('login-form');
+const loginEmail = document.getElementById('login-email');
+const loginPassword = document.getElementById('login-password');
+const btnLogin = document.getElementById('btn-login');
+const authError = document.getElementById('auth-error');
+const btnLogout = document.getElementById('btn-logout');
+const userEmailEl = document.getElementById('user-email');
 
-function saveTransactions(data) {
-  localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
-}
-
-// Ambil elemen halaman
+// Elemen Aplikasi
 const form = document.getElementById('tx-form');
 const typeInput = document.getElementById('tx-type');
 const dateInput = document.getElementById('tx-date');
 const nameInput = document.getElementById('tx-name');
 const categoryInput = document.getElementById('tx-category');
 const amountInput = document.getElementById('tx-amount');
+const btnSave = document.getElementById('btn-save');
+const appStatus = document.getElementById('app-status');
 
 const filterMonth = document.getElementById('filter-month');
 const filterDate = document.getElementById('filter-date');
@@ -62,7 +66,7 @@ const breakdownEl = document.getElementById('category-breakdown');
 const dailySummaryEl = document.getElementById('daily-summary');
 const txListEl = document.getElementById('tx-list');
 
-let transactions = loadTransactions();
+let transactions = [];
 
 function populateCategories() {
   const type = typeInput.value;
@@ -76,7 +80,7 @@ function populateCategories() {
 }
 
 function renderMonthly() {
-  const month = filterMonth.value; // format: YYYY-MM
+  const month = filterMonth.value;
   const filtered = transactions.filter((t) => t.date.startsWith(month));
 
   let income = 0;
@@ -84,11 +88,12 @@ function renderMonthly() {
   const catTotals = {};
 
   filtered.forEach((t) => {
+    const amt = Number(t.amount);
     if (t.type === 'income') {
-      income += t.amount;
+      income += amt;
     } else {
-      expense += t.amount;
-      catTotals[t.category] = (catTotals[t.category] || 0) + t.amount;
+      expense += amt;
+      catTotals[t.category] = (catTotals[t.category] || 0) + amt;
     }
   });
 
@@ -98,18 +103,16 @@ function renderMonthly() {
 
   breakdownEl.innerHTML = '';
   const entries = Object.entries(catTotals).sort((a, b) => b[1] - a[1]);
-  if (entries.length > 0) {
-    entries.forEach(([cat, total]) => {
-      const row = document.createElement('div');
-      row.className = 'breakdown-row';
-      const label = document.createElement('span');
-      label.textContent = cat;
-      const val = document.createElement('strong');
-      val.textContent = formatRupiah(total);
-      row.append(label, val);
-      breakdownEl.appendChild(row);
-    });
-  }
+  entries.forEach(([cat, total]) => {
+    const row = document.createElement('div');
+    row.className = 'breakdown-row';
+    const label = document.createElement('span');
+    label.textContent = cat;
+    const val = document.createElement('strong');
+    val.textContent = formatRupiah(total);
+    row.append(label, val);
+    breakdownEl.appendChild(row);
+  });
 }
 
 function renderDaily() {
@@ -119,8 +122,9 @@ function renderDaily() {
   let dayIncome = 0;
   let dayExpense = 0;
   filtered.forEach((t) => {
-    if (t.type === 'income') dayIncome += t.amount;
-    else dayExpense += t.amount;
+    const amt = Number(t.amount);
+    if (t.type === 'income') dayIncome += amt;
+    else dayExpense += amt;
   });
 
   dailySummaryEl.textContent = `Masuk: ${formatRupiah(dayIncome)} · Keluar: ${formatRupiah(dayExpense)}`;
@@ -150,16 +154,12 @@ function renderDaily() {
     right.className = 'tx-right';
     const amount = document.createElement('span');
     amount.className = `tx-amount ${t.type}`;
-    amount.textContent = `${t.type === 'income' ? '+' : '-'}${formatRupiah(t.amount)}`;
+    amount.textContent = `${t.type === 'income' ? '+' : '-'}${formatRupiah(Number(t.amount))}`;
 
     const delBtn = document.createElement('button');
     delBtn.className = 'btn-del';
     delBtn.textContent = 'Hapus';
-    delBtn.addEventListener('click', () => {
-      transactions = transactions.filter((item) => item.id !== t.id);
-      saveTransactions(transactions);
-      renderAll();
-    });
+    delBtn.addEventListener('click', () => deleteTransaction(t.id));
 
     right.append(amount, delBtn);
     li.append(info, right);
@@ -172,18 +172,85 @@ function renderAll() {
   renderDaily();
 }
 
-// Event listeners
+async function fetchTransactions() {
+  const { data, error } = await db
+    .from('transactions')
+    .select('*')
+    .order('date', { ascending: false })
+    .order('created_at', { ascending: false });
+
+  if (error) {
+    appStatus.textContent = 'Gagal memuat data: ' + error.message;
+    return;
+  }
+  transactions = data || [];
+  renderAll();
+}
+
+async function deleteTransaction(id) {
+  const { error } = await db.from('transactions').delete().eq('id', id);
+  if (error) {
+    appStatus.textContent = 'Gagal menghapus: ' + error.message;
+    return;
+  }
+  transactions = transactions.filter((item) => item.id !== id);
+  renderAll();
+}
+
+function showApp(user) {
+  authSection.classList.add('hidden');
+  appSection.classList.remove('hidden');
+  userEmailEl.textContent = `Login sebagai ${user.email}`;
+  fetchTransactions();
+}
+
+function showAuth() {
+  appSection.classList.add('hidden');
+  authSection.classList.remove('hidden');
+  transactions = [];
+}
+
+// Event Login & Logout
+loginForm.addEventListener('submit', async (e) => {
+  e.preventDefault();
+  authError.textContent = '';
+  btnLogin.disabled = true;
+  btnLogin.textContent = 'Masuk...';
+
+  const { data, error } = await db.auth.signInWithPassword({
+    email: loginEmail.value.trim(),
+    password: loginPassword.value
+  });
+
+  btnLogin.disabled = false;
+  btnLogin.textContent = 'Masuk';
+
+  if (error) {
+    authError.textContent = 'Login gagal: ' + error.message;
+    return;
+  }
+  showApp(data.user);
+});
+
+btnLogout.addEventListener('click', async () => {
+  await db.auth.signOut();
+  showAuth();
+});
+
+// Event Aplikasi
 typeInput.addEventListener('change', populateCategories);
 filterMonth.addEventListener('change', renderMonthly);
 filterDate.addEventListener('change', renderDaily);
 
-form.addEventListener('submit', (e) => {
+form.addEventListener('submit', async (e) => {
   e.preventDefault();
   const amount = Number(amountInput.value);
   if (!nameInput.value.trim() || amount <= 0) return;
 
-  const newTx = {
-    id: Date.now(),
+  btnSave.disabled = true;
+  appStatus.textContent = 'Menyimpan...';
+
+  const payload = {
     type: typeInput.value,
     date: dateInput.value,
     name: nameInput.value.trim(),
@@ -191,16 +258,27 @@ form.addEventListener('submit', (e) => {
     amount
   };
 
-  transactions.unshift(newTx);
-  saveTransactions(transactions);
+  const { data, error } = await db
+    .from('transactions')
+    .insert(payload)
+    .select()
+    .single();
 
-  // Arahkan filter ke tanggal & bulan yang barusan diinput
-  filterDate.value = newTx.date;
-  filterMonth.value = newTx.date.slice(0, 7);
+  btnSave.disabled = false;
 
+  if (error) {
+    appStatus.textContent = 'Gagal menyimpan: ' + error.message;
+    return;
+  }
+
+  transactions.unshift(data);
+  filterDate.value = data.date;
+  filterMonth.value = data.date.slice(0, 7);
   nameInput.value = '';
   amountInput.value = '';
+  appStatus.textContent = 'Tersimpan ke Supabase!';
   renderAll();
+  setTimeout(() => { appStatus.textContent = ''; }, 2000);
 });
 
 // Inisialisasi awal
@@ -209,4 +287,11 @@ dateInput.value = today;
 filterDate.value = today;
 filterMonth.value = today.slice(0, 7);
 populateCategories();
-renderAll();
+
+db.auth.getSession().then(({ data: { session } }) => {
+  if (session?.user) {
+    showApp(session.user);
+  } else {
+    showAuth();
+  }
+});

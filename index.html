@@ -5,84 +5,110 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Recap Keuangan Pribadi</title>
   <link rel="stylesheet" href="style.css" />
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 </head>
 <body>
   <div class="container">
-    <header>
+    <!-- Layar Login -->
+    <section id="auth-section" class="card auth-card">
       <h1>Recap Keuangan Pribadi</h1>
-      <p class="subtitle">Catat pemasukan & pengeluaran harian dengan rapi</p>
-    </header>
-
-    <!-- Ringkasan Bulanan -->
-    <section class="card">
-      <div class="section-head">
-        <h2>Recap Bulanan</h2>
-        <input type="month" id="filter-month" />
-      </div>
-      <div class="summary-grid">
-        <div class="summary-box income">
-          <span>Pemasukan</span>
-          <strong id="month-income">Rp0</strong>
-        </div>
-        <div class="summary-box expense">
-          <span>Pengeluaran</span>
-          <strong id="month-expense">Rp0</strong>
-        </div>
-        <div class="summary-box balance">
-          <span>Sisa Saldo</span>
-          <strong id="month-balance">Rp0</strong>
-        </div>
-      </div>
-      <div id="category-breakdown" class="breakdown"></div>
-    </section>
-
-    <!-- Form Tambah Transaksi -->
-    <section class="card">
-      <h2>Catat Transaksi Baru</h2>
-      <form id="tx-form">
-        <div class="form-row">
-          <div class="field">
-            <label for="tx-type">Jenis</label>
-            <select id="tx-type">
-              <option value="expense">Pengeluaran</option>
-              <option value="income">Pemasukan</option>
-            </select>
-          </div>
-          <div class="field">
-            <label for="tx-date">Tanggal</label>
-            <input type="date" id="tx-date" required />
-          </div>
-        </div>
-
+      <p class="subtitle">Masuk pakai akun pribadi buat sinkron HP & laptop</p>
+      <form id="login-form">
         <div class="field">
-          <label for="tx-name">Nama Barang / Keterangan</label>
-          <input type="text" id="tx-name" placeholder="Contoh: Kopi susu, Bensin, Gaji" required />
+          <label for="login-email">Email</label>
+          <input type="email" id="login-email" placeholder="email@contoh.com" required />
         </div>
-
-        <div class="form-row">
-          <div class="field">
-            <label for="tx-category">Kategori</label>
-            <select id="tx-category" required></select>
-          </div>
-          <div class="field">
-            <label for="tx-amount">Nominal (Rp)</label>
-            <input type="number" id="tx-amount" min="1" placeholder="25000" required />
-          </div>
+        <div class="field">
+          <label for="login-password">Password</label>
+          <input type="password" id="login-password" placeholder="Masukkan password" required />
         </div>
-
-        <button type="submit" class="btn-primary">Simpan Transaksi</button>
+        <button type="submit" class="btn-primary" id="btn-login">Masuk</button>
+        <p id="auth-error" class="error-text"></p>
       </form>
     </section>
 
-    <!-- Recap Harian -->
-    <section class="card">
-      <div class="section-head">
-        <h2>Recap Harian</h2>
-        <input type="date" id="filter-date" />
-      </div>
-      <p class="daily-total" id="daily-summary"></p>
-      <ul id="tx-list" class="tx-list"></ul>
-    </section>
+    <!-- Aplikasi Utama -->
+    <div id="app-section" class="hidden">
+      <header class="app-header">
+        <div>
+          <h1>Recap Keuangan Pribadi</h1>
+          <p class="subtitle" id="user-email">Tersambung ke Supabase</p>
+        </div>
+        <button type="button" id="btn-logout" class="btn-del">Keluar</button>
+      </header>
+
+      <!-- Ringkasan Bulanan -->
+      <section class="card">
+        <div class="section-head">
+          <h2>Recap Bulanan</h2>
+          <input type="month" id="filter-month" />
+        </div>
+        <div class="summary-grid">
+          <div class="summary-box income">
+            <span>Pemasukan</span>
+            <strong id="month-income">Rp0</strong>
+          </div>
+          <div class="summary-box expense">
+            <span>Pengeluaran</span>
+            <strong id="month-expense">Rp0</strong>
+          </div>
+          <div class="summary-box balance">
+            <span>Sisa Saldo</span>
+            <strong id="month-balance">Rp0</strong>
+          </div>
+        </div>
+        <div id="category-breakdown" class="breakdown"></div>
+      </section>
+
+      <!-- Form Tambah Transaksi -->
+      <section class="card">
+        <h2>Catat Transaksi Baru</h2>
+        <form id="tx-form">
+          <div class="form-row">
+            <div class="field">
+              <label for="tx-type">Jenis</label>
+              <select id="tx-type">
+                <option value="expense">Pengeluaran</option>
+                <option value="income">Pemasukan</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="tx-date">Tanggal</label>
+              <input type="date" id="tx-date" required />
+            </div>
+          </div>
+
+          <div class="field">
+            <label for="tx-name">Nama Barang / Keterangan</label>
+            <input type="text" id="tx-name" placeholder="Contoh: Kopi susu, Bensin, Gaji" required />
+          </div>
+
+          <div class="form-row">
+            <div class="field">
+              <label for="tx-category">Kategori</label>
+              <select id="tx-category" required></select>
+            </div>
+            <div class="field">
+              <label for="tx-amount">Nominal (Rp)</label>
+              <input type="number" id="tx-amount" min="1" placeholder="25000" required />
+            </div>
+          </div>
+
+          <button type="submit" class="btn-primary" id="btn-save">Simpan Transaksi</button>
+          <p id="app-status" class="status-text"></p>
+        </form>
+      </section>
+
+      <!-- Recap Harian -->
+      <section class="card">
+        <div class="section-head">
+          <h2>Recap Harian</h2>
+          <input type="date" id="filter-date" />
+        </div>
+        <p class="daily-total" id="daily-summary"></p>
+        <ul id="tx-list" class="tx-list"></ul>
+      </section>
+    </div>
   </div>
 
   <script src="app.js"></script>
