@@ -97,9 +97,27 @@ function renderMonthly() {
     }
   });
 
+  const balance = income - expense;
   monthIncomeEl.textContent = formatRupiah(income);
   monthExpenseEl.textContent = formatRupiah(expense);
-  monthBalanceEl.textContent = formatRupiah(income - expense);
+  monthBalanceEl.textContent = formatRupiah(balance);
+
+  const incomePct = income > 0 ? 100 : 0;
+  const expensePct = income > 0
+    ? Math.min(100, Math.round((expense / income) * 100))
+    : (expense > 0 ? 100 : 0);
+  const balancePct = income > 0
+    ? Math.max(0, Math.min(100, Math.round((balance / income) * 100)))
+    : 0;
+
+  document.getElementById('ring-income').style.setProperty('--pct', incomePct);
+  document.getElementById('pct-income').textContent = `${incomePct}%`;
+
+  document.getElementById('ring-expense').style.setProperty('--pct', expensePct);
+  document.getElementById('pct-expense').textContent = `${expensePct}%`;
+
+  document.getElementById('ring-balance').style.setProperty('--pct', balancePct);
+  document.getElementById('pct-balance').textContent = `${balancePct}%`;
 
   breakdownEl.innerHTML = '';
   const entries = Object.entries(catTotals).sort((a, b) => b[1] - a[1]);
