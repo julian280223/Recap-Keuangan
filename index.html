@@ -43,11 +43,29 @@
           <h2>Recap Bulanan</h2>
           <input type="month" id="filter-month" />
         </div>
-        <div class="summary-grid">
-          <div class="summary-box income">
-            <span>Pemasukan</span>
-            <strong id="month-income">Rp0</strong>
-          </div>
+       <div class="summary-grid">
+  <div class="summary-box income">
+    <div class="ring" id="ring-income" style="--pct: 0; --ring-color: #73bf69;">
+      <span class="ring-pct" id="pct-income">0%</span>
+    </div>
+    <span>Pemasukan</span>
+    <strong id="month-income">Rp0</strong>
+  </div>
+  <div class="summary-box expense">
+    <div class="ring" id="ring-expense" style="--pct: 0; --ring-color: #f2495c;">
+      <span class="ring-pct" id="pct-expense">0%</span>
+    </div>
+    <span>Pengeluaran</span>
+    <strong id="month-expense">Rp0</strong>
+  </div>
+  <div class="summary-box balance">
+    <div class="ring" id="ring-balance" style="--pct: 0; --ring-color: #5794f2;">
+      <span class="ring-pct" id="pct-balance">0%</span>
+    </div>
+    <span>Sisa Saldo</span>
+    <strong id="month-balance">Rp0</strong>
+  </div>
+</div>
           <div class="summary-box expense">
             <span>Pengeluaran</span>
             <strong id="month-expense">Rp0</strong>
