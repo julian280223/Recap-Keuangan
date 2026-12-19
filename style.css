@@ -4,11 +4,24 @@
   padding: 0;
 }
 
+:root {
+  color-scheme: dark;
+}
+
 body {
   font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
-  background: #f3f4f6;
-  color: #1f2937;
-  padding: 20px 14px 48px;
+  min-height: 100vh;
+  color: #e6e9ef;
+  padding: 24px 14px 48px;
+  background-color: #0b0e14;
+  background-image:
+    radial-gradient(ellipse 65% 50% at 15% 10%, rgba(255, 120, 10, 0.24) 0%, transparent 60%),
+    radial-gradient(ellipse 60% 55% at 88% 18%, rgba(56, 113, 220, 0.26) 0%, transparent 62%),
+    radial-gradient(ellipse 70% 50% at 55% 95%, rgba(163, 82, 204, 0.2) 0%, transparent 60%),
+    linear-gradient(rgba(255, 255, 255, 0.03) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255, 255, 255, 0.03) 1px, transparent 1px);
+  background-size: 100% 100%, 100% 100%, 100% 100%, 36px 36px, 36px 36px;
+  background-attachment: fixed;
 }
 
 .container {
@@ -21,26 +34,32 @@ body {
 
 header h1, .auth-card h1 {
   font-size: 1.5rem;
-  color: #111827;
+  font-weight: 700;
+  color: #f8fafc;
+  letter-spacing: -0.01em;
 }
 
 .subtitle {
   font-size: 0.9rem;
-  color: #6b7280;
+  color: #9ca3af;
   margin-top: 4px;
 }
 
 .card {
-  background: #ffffff;
+  background: rgba(24, 27, 31, 0.86);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border: 1px solid rgba(255, 255, 255, 0.09);
   border-radius: 14px;
-  padding: 18px;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
+  padding: 20px;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
 }
 
 .card h2 {
   font-size: 1.05rem;
+  font-weight: 600;
   margin-bottom: 12px;
-  color: #111827;
+  color: #f3f4f6;
 }
 
 .section-head {
@@ -68,11 +87,12 @@ header h1, .auth-card h1 {
   display: flex;
   flex-direction: column;
   gap: 4px;
+  border: 1px solid rgba(255, 255, 255, 0.06);
 }
 
 .summary-box span {
   font-size: 0.78rem;
-  color: #4b5563;
+  color: #9ca3af;
 }
 
 .summary-box strong {
@@ -80,9 +100,23 @@ header h1, .auth-card h1 {
   word-break: break-word;
 }
 
-.summary-box.income { background: #ecfdf5; color: #047857; }
-.summary-box.expense { background: #fef2f2; color: #b91c1c; }
-.summary-box.balance { background: #eff6ff; color: #1d4ed8; }
+.summary-box.income {
+  background: rgba(115, 191, 105, 0.12);
+  border-color: rgba(115, 191, 105, 0.28);
+  color: #73bf69;
+}
+
+.summary-box.expense {
+  background: rgba(242, 73, 92, 0.12);
+  border-color: rgba(242, 73, 92, 0.28);
+  color: #f2495c;
+}
+
+.summary-box.balance {
+  background: rgba(87, 148, 242, 0.12);
+  border-color: rgba(87, 148, 242, 0.28);
+  color: #5794f2;
+}
 
 .breakdown {
   margin-top: 14px;
@@ -95,9 +129,10 @@ header h1, .auth-card h1 {
   display: flex;
   justify-content: space-between;
   font-size: 0.86rem;
-  color: #374151;
-  padding: 6px 10px;
-  background: #f9fafb;
+  color: #d1d5db;
+  padding: 8px 12px;
+  background: rgba(17, 18, 23, 0.75);
+  border: 1px solid rgba(255, 255, 255, 0.05);
   border-radius: 8px;
 }
 
@@ -116,31 +151,36 @@ form {
 .field {
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: 5px;
 }
 
 label {
   font-size: 0.82rem;
-  color: #4b5563;
+  color: #9ca3af;
   font-weight: 500;
 }
 
 input, select {
-  padding: 9px 11px;
-  border: 1px solid #d1d5db;
+  padding: 9px 12px;
+  border: 1px solid #2c3235;
   border-radius: 8px;
   font-size: 0.92rem;
-  background: #fff;
-  color: #111827;
+  background: #111217;
+  color: #f3f4f6;
+}
+
+input::placeholder {
+  color: #6b7280;
 }
 
 input:focus, select:focus {
-  outline: 2px solid #2563eb;
-  border-color: transparent;
+  outline: none;
+  border-color: #ff9830;
+  box-shadow: 0 0 0 2px rgba(255, 152, 48, 0.25);
 }
 
 .btn-primary {
-  background: #2563eb;
+  background: linear-gradient(135deg, #ff9830 0%, #f05a28 100%);
   color: #ffffff;
   border: none;
   border-radius: 8px;
@@ -148,15 +188,20 @@ input:focus, select:focus {
   font-size: 0.95rem;
   font-weight: 600;
   cursor: pointer;
+  transition: transform 0.1s ease, filter 0.15s ease;
 }
 
 .btn-primary:hover {
-  background: #1d4ed8;
+  filter: brightness(1.08);
+}
+
+.btn-primary:active {
+  transform: scale(0.99);
 }
 
 .daily-total {
   font-size: 0.88rem;
-  color: #4b5563;
+  color: #9ca3af;
   margin-bottom: 10px;
 }
 
@@ -173,18 +218,19 @@ input:focus, select:focus {
   align-items: center;
   gap: 10px;
   padding: 10px 12px;
-  background: #f9fafb;
+  background: rgba(17, 18, 23, 0.78);
+  border: 1px solid rgba(255, 255, 255, 0.06);
   border-radius: 10px;
 }
 
 .tx-info strong {
   display: block;
   font-size: 0.92rem;
-  color: #111827;
+  color: #f3f4f6;
 }
 
 .tx-info small {
-  color: #6b7280;
+  color: #9ca3af;
   font-size: 0.78rem;
 }
 
@@ -194,28 +240,28 @@ input:focus, select:focus {
   gap: 10px;
 }
 
-.tx-amount.expense { color: #b91c1c; font-weight: 600; }
-.tx-amount.income { color: #047857; font-weight: 600; }
+.tx-amount.expense { color: #f2495c; font-weight: 600; }
+.tx-amount.income { color: #73bf69; font-weight: 600; }
 
 .btn-del {
-  background: transparent;
-  border: 1px solid #e5e7eb;
-  color: #6b7280;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  color: #d1d5db;
   border-radius: 6px;
-  padding: 4px 10px;
+  padding: 5px 10px;
   font-size: 0.78rem;
   cursor: pointer;
 }
 
 .btn-del:hover {
-  background: #fee2e2;
-  color: #b91c1c;
-  border-color: #fecaca;
+  background: rgba(242, 73, 92, 0.18);
+  color: #ff7888;
+  border-color: rgba(242, 73, 92, 0.4);
 }
 
 .empty-state {
   text-align: center;
-  color: #9ca3af;
+  color: #6b7280;
   font-size: 0.88rem;
   padding: 16px 0;
 }
@@ -226,12 +272,13 @@ input:focus, select:focus {
 
 .auth-card {
   max-width: 400px;
-  margin: 48px auto 0;
+  margin: 56px auto 0;
   text-align: center;
+  border-top: 2px solid #ff9830;
 }
 
 .auth-card form {
-  margin-top: 16px;
+  margin-top: 18px;
   text-align: left;
 }
 
@@ -251,13 +298,13 @@ input:focus, select:focus {
 }
 
 .error-text {
-  color: #b91c1c;
+  color: #f2495c;
   font-size: 0.84rem;
   min-height: 18px;
 }
 
 .status-text {
-  color: #047857;
+  color: #73bf69;
   font-size: 0.84rem;
   min-height: 16px;
 }

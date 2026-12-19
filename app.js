@@ -244,7 +244,7 @@ filterDate.addEventListener('change', renderDaily);
 
 form.addEventListener('submit', async (e) => {
   e.preventDefault();
-  const amount = Number(amountInput.value);
+  const amount = Number(amountInput.value.replace(/\D/g, ''));
   if (!nameInput.value.trim() || amount <= 0) return;
 
   btnSave.disabled = true;
@@ -280,6 +280,14 @@ form.addEventListener('submit', async (e) => {
   renderAll();
   setTimeout(() => { appStatus.textContent = ''; }, 2000);
 });
+
+amountInput.addEventListener('input', () => {
+  const digits = amountInput.value.replace(/\D/g, '');
+  amountInput.value = digits
+    ? digits.replace(/\B(?=(\d{3})+(?!\d))/g, ',')
+    : '';
+});
+
 
 // Inisialisasi awal
 const today = getTodayISO();
