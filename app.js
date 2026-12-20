@@ -20,6 +20,15 @@ const CATEGORIES = {
   ]
 };
 
+const SAVING_COLORS = [
+  { color: '#73bf69', glow: 'rgba(115, 191, 105, 0.3)' },
+  { color: '#5794f2', glow: 'rgba(87, 148, 242, 0.3)' },
+  { color: '#ff9830', glow: 'rgba(255, 152, 48, 0.3)' },
+  { color: '#b877d9', glow: 'rgba(184, 119, 217, 0.3)' },
+  { color: '#fade2a', glow: 'rgba(250, 222, 42, 0.28)' },
+  { color: '#f2495c', glow: 'rgba(242, 73, 92, 0.3)' }
+];
+
 function getTodayISO() {
   const now = new Date();
   const local = new Date(now.getTime() - now.getTimezoneOffset() * 60000);
@@ -96,6 +105,7 @@ const savNameInput = document.getElementById('sav-name');
 const btnSavSave = document.getElementById('btn-sav-save');
 const savStatus = document.getElementById('sav-status');
 const savTotalEl = document.getElementById('savings-total');
+const savRingsEl = document.getElementById('savings-rings');
 const savListEl = document.getElementById('sav-list');
 
 let transactions = [];
@@ -232,6 +242,48 @@ function renderDaily() {
 function renderSavings() {
   const total = savings.reduce((sum, s) => sum + Number(s.amount), 0);
   savTotalEl.textContent = formatRupiah(total);
+
+  // Kelompokkan otomatis per nama tujuan tabungan
+  const grouped = {};
+  savings.forEach((s) => {
+    const label = s.name.trim().toUpperCase();
+    grouped[label] = (grouped[label] || 0) + Number(s.amount);
+  });
+
+  savRingsEl.innerHTML = '';
+  Object.entries(grouped)
+    .sort((a, b) => b[1] - a[1])
+    .forEach(([label, amt], idx) => {
+      const pct = total > 0 ? Math.round((amt / total) * 100) : 0;
+      const palette = SAVING_COLORS[idx % SAVING_COLORS.length];
+
+      const item = document.createElement('div');
+      item.className = 'sav-ring-item';
+
+      const ring = document.createElement('div');
+      ring.className = 'ring';
+      ring.style.setProperty('--pct', pct);
+      ring.style.setProperty('--ring-color', palette.color);
+      ring.style.setProperty('--ring-glow', palette.glow);
+
+      const pctSpan = document.createElement('span');
+      pctSpan.className = 'ring-pct';
+      pctSpan.textContent = `${pct}%`;
+      ring.appendChild(pctSpan);
+
+      const nameEl = document.createElement('span');
+      nameEl.className = 'sav-ring-name';
+      nameEl.textContent = label;
+
+      const amtEl = document.createElement('strong');
+      amtEl.className = 'sav-ring-amt';
+      amtEl.style.color = palette.color;
+      amtEl.textContent = formatRupiah(amt);
+
+      item.append(ring, nameEl, amtEl);
+      savRingsEl.appendChild(item);
+    });
+
   savListEl.innerHTML = '';
 
   if (savings.length === 0) {
@@ -269,12 +321,6 @@ function renderSavings() {
     li.append(info, right);
     savListEl.appendChild(li);
   });
-}
-
-function renderAll() {
-  renderMonthly();
-  renderDaily();
-  renderSavings();
 }
 
 async function fetchTransactions() {
