@@ -108,8 +108,10 @@ const savTotalEl = document.getElementById('savings-total');
 const savRingsEl = document.getElementById('savings-rings');
 const savListEl = document.getElementById('sav-list');
 
+let currentUserId = null;
 let transactions = [];
 let savings = [];
+let savingTargets = {}; // { 'DANA DARURAT': 10000000 }
 let recapMode = 'month';
 
 function switchView(view) {
@@ -239,6 +241,39 @@ function renderDaily() {
   });
 }
 
+async function promptSetTarget(label) {
+  const current = savingTargets[label] || '';
+  const input = window.prompt(
+    `Masukkan target nominal untuk "${label}" (Rp):`,
+    current ? String(current) : ''
+  );
+  if (input === null) return;
+
+  const targetNum = Number(input.replace(/\D/g, ''));
+  if (!targetNum || targetNum <= 0) {
+    savStatus.textContent = 'Target harus lebih dari 0.';
+    setTimeout(() => { savStatus.textContent = ''; }, 2000);
+    return;
+  }
+
+  const { error } = await db
+    .from('saving_targets')
+    .upsert(
+      { user_id: currentUserId, name: label, target_amount: targetNum },
+      { onConflict: 'user_id,name' }
+    );
+
+  if (error) {
+    savStatus.textContent = 'Gagal menyimpan target: ' + error.message;
+    return;
+  }
+
+  savingTargets[label] = targetNum;
+  savStatus.textContent = `Target ${label} diset ke ${formatRupiah(targetNum)}!`;
+  renderSavings();
+  setTimeout(() => { savStatus.textContent = ''; }, 2000);
+}
+
 function renderSavings() {
   const total = savings.reduce((sum, s) => sum + Number(s.amount), 0);
   savTotalEl.textContent = formatRupiah(total);
@@ -254,7 +289,10 @@ function renderSavings() {
   Object.entries(grouped)
     .sort((a, b) => b[1] - a[1])
     .forEach(([label, amt], idx) => {
-      const pct = total > 0 ? Math.round((amt / total) * 100) : 0;
+      const target = savingTargets[label] || 0;
+      const pct = target > 0
+        ? Math.min(100, Math.round((amt / target) * 100))
+        : (total > 0 ? Math.round((amt / total) * 100) : 0);
       const palette = SAVING_COLORS[idx % SAVING_COLORS.length];
 
       const item = document.createElement('div');
@@ -280,7 +318,19 @@ function renderSavings() {
       amtEl.style.color = palette.color;
       amtEl.textContent = formatRupiah(amt);
 
-      item.append(ring, nameEl, amtEl);
+      const targetInfo = document.createElement('span');
+      targetInfo.className = 'sav-ring-target';
+      targetInfo.textContent = target > 0
+        ? `Target: ${formatRupiah(target)}`
+        : 'Belum ada target';
+
+      const targetBtn = document.createElement('button');
+      targetBtn.type = 'button';
+      targetBtn.className = 'btn-target';
+      targetBtn.textContent = target > 0 ? 'Ubah Target' : 'Set Target';
+      targetBtn.addEventListener('click', () => promptSetTarget(label));
+
+      item.append(ring, nameEl, amtEl, targetInfo, targetBtn);
       savRingsEl.appendChild(item);
     });
 
@@ -340,17 +390,27 @@ async function fetchTransactions() {
 }
 
 async function fetchSavings() {
-  const { data, error } = await db
-    .from('savings')
-    .select('*')
-    .order('date', { ascending: false })
-    .order('created_at', { ascending: false });
+  const [savRes, tgtRes] = await Promise.all([
+    db.from('savings')
+      .select('*')
+      .order('date', { ascending: false })
+      .order('created_at', { ascending: false }),
+    db.from('saving_targets').select('*')
+  ]);
 
-  if (error) {
-    savStatus.textContent = 'Gagal memuat tabungan: ' + error.message;
+  if (savRes.error) {
+    savStatus.textContent = 'Gagal memuat tabungan: ' + savRes.error.message;
     return;
   }
-  savings = data || [];
+  savings = savRes.data || [];
+
+  savingTargets = {};
+  if (!tgtRes.error && tgtRes.data) {
+    tgtRes.data.forEach((row) => {
+      savingTargets[row.name.trim().toUpperCase()] = Number(row.target_amount);
+    });
+  }
+
   renderSavings();
 }
 
@@ -376,6 +436,7 @@ async function deleteSaving(id) {
 }
 
 function showApp(user, showPopup = false) {
+  currentUserId = user.id;
   authSection.classList.add('hidden');
   appSection.classList.remove('hidden');
   userEmailEl.textContent = `Login sebagai ${user.email}`;
@@ -389,11 +450,13 @@ function showApp(user, showPopup = false) {
 }
 
 function showAuth() {
+  currentUserId = null;
   appSection.classList.add('hidden');
   choiceModal.classList.add('hidden');
   authSection.classList.remove('hidden');
   transactions = [];
   savings = [];
+  savingTargets = {};
 }
 
 // Event Login, Logout & Modal
