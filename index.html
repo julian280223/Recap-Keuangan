@@ -30,8 +30,8 @@
     <!-- Pop-up Pilihan Setelah Login -->
     <div id="choice-modal" class="modal-overlay hidden">
       <div class="card modal-card">
-        <h2>Mau catat apa hari ini?</h2>
-        <p class="subtitle">Pilih menu yang mau dibuka dulu</p>
+        <h2>Mau buka menu apa?</h2>
+        <p class="subtitle">Pilih tampilan awal</p>
         <div class="modal-actions">
           <button type="button" id="pick-daily" class="choice-btn choice-daily">
             <strong>Transaksi Harian</strong>
@@ -39,7 +39,11 @@
           </button>
           <button type="button" id="pick-savings" class="choice-btn choice-savings">
             <strong>Tabungan</strong>
-            <small>Catat setoran & cek total tabungan</small>
+            <small>Catat setoran & target tabungan</small>
+          </button>
+          <button type="button" id="pick-wishlist" class="choice-btn choice-wishlist">
+            <strong>Wishlist</strong>
+            <small>Rencana beli & daftar barang incaran</small>
           </button>
         </div>
       </div>
@@ -55,10 +59,11 @@
         <button type="button" id="btn-logout" class="btn-del">Keluar</button>
       </header>
 
-      <!-- Tombol Terpisah Menu -->
-      <div class="nav-switch">
-        <button type="button" id="nav-daily" class="nav-btn active">Transaksi Harian</button>
+      <!-- Tombol Menu -->
+      <div class="nav-switch nav-3">
+        <button type="button" id="nav-daily" class="nav-btn active">Transaksi</button>
         <button type="button" id="nav-savings" class="nav-btn">Tabungan</button>
+        <button type="button" id="nav-wishlist" class="nav-btn">Wishlist</button>
       </div>
 
       <!-- VIEW 1: Transaksi Harian -->
@@ -182,6 +187,50 @@
         <section class="card">
           <h2>Riwayat Tabungan</h2>
           <ul id="sav-list" class="tx-list"></ul>
+        </section>
+      </div>
+
+      <!-- VIEW 3: Wishlist -->
+      <div id="wishlist-view" class="view-stack hidden">
+        <section class="card wishlist-hero">
+          <span class="savings-label">Total Estimasi Belum Kebeli</span>
+          <strong class="wishlist-total" id="wish-total">Rp0</strong>
+          <p class="subtitle" id="wish-count">0 barang di daftar incaran</p>
+        </section>
+
+        <section class="card">
+          <h2>Tambah Wishlist Baru</h2>
+          <form id="wish-form">
+            <div class="field">
+              <label for="wish-name">Nama Barang</label>
+              <input type="text" id="wish-name" placeholder="Contoh: Router MikroTik, Keyboard Mekanikal" required />
+            </div>
+            <div class="form-row">
+              <div class="field">
+                <label for="wish-price">Estimasi Harga (Rp)</label>
+                <input type="text" id="wish-price" inputmode="numeric" placeholder="500,000" required />
+              </div>
+              <div class="field">
+                <label for="wish-priority">Prioritas</label>
+                <select id="wish-priority">
+                  <option value="Penting">Penting</option>
+                  <option value="Sedang" selected>Sedang</option>
+                  <option value="Nanti">Nanti</option>
+                </select>
+              </div>
+            </div>
+            <div class="field">
+              <label for="wish-url">Link Produk / Toko (opsional)</label>
+              <input type="url" id="wish-url" placeholder="https://tokopedia.com/..." />
+            </div>
+            <button type="submit" class="btn-primary btn-wishlist" id="btn-wish-save">Simpan Wishlist</button>
+            <p id="wish-status" class="status-text"></p>
+          </form>
+        </section>
+
+        <section class="card">
+          <h2>Daftar Wishlist</h2>
+          <ul id="wish-list" class="tx-list"></ul>
         </section>
       </div>
     </div>
