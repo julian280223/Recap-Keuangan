@@ -5,237 +5,245 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Recap Keuangan Pribadi</title>
   <link rel="stylesheet" href="style.css" />
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 </head>
 <body>
-  <div class="container">
-    <!-- Layar Login -->
-    <section id="auth-section" class="card auth-card">
+  <div class="bg-glow"></div>
+  <div class="bg-grid"></div>
+
+  <!-- LOGIN SECTION -->
+  <section id="login-section" class="login-wrapper">
+    <div class="login-card">
       <h1>Recap Keuangan</h1>
-      <p class="subtitle">LOGIN</p>
+      <p class="login-subtitle">Masuk untuk akses catatan keuangan pribadi lo</p>
       <form id="login-form">
-        <div class="field">
+        <div class="form-group">
           <label for="login-email">Email</label>
-          <input type="email" id="login-email" placeholder="email@contoh.com" required />
+          <input type="email" id="login-email" placeholder="nama@email.com" required />
         </div>
-        <div class="field">
+        <div class="form-group">
           <label for="login-password">Password</label>
           <input type="password" id="login-password" placeholder="Masukkan password" required />
         </div>
-        <button type="submit" class="btn-primary" id="btn-login">Masuk</button>
-        <p id="auth-error" class="error-text"></p>
+        <button type="submit" class="btn-primary btn-login">LOGIN</button>
+        <p id="login-error" class="error-text"></p>
       </form>
-    </section>
-
-    <!-- Pop-up Pilihan Setelah Login -->
-    <div id="choice-modal" class="modal-overlay hidden">
-      <div class="card modal-card">
-        <h2>Mau buka menu apa?</h2>
-        <p class="subtitle">Pilih tampilan awal</p>
-        <div class="modal-actions">
-          <button type="button" id="pick-daily" class="choice-btn choice-daily">
-            <strong>Transaksi Harian</strong>
-            <small>Pemasukan, pengeluaran & recap</small>
-          </button>
-          <button type="button" id="pick-savings" class="choice-btn choice-savings">
-            <strong>Tabungan</strong>
-            <small>Catat setoran & target tabungan</small>
-          </button>
-          <button type="button" id="pick-wishlist" class="choice-btn choice-wishlist">
-            <strong>Wishlist</strong>
-            <small>Rencana beli & daftar barang incaran</small>
-          </button>
-        </div>
-      </div>
     </div>
+  </section>
 
-    <!-- Aplikasi Utama -->
-    <div id="app-section" class="hidden">
-      <header class="app-header">
-        <div>
-          <h1>Recap Keuangan Pribadi</h1>
-          <p class="subtitle" id="user-email">Tersambung ke Supabase</p>
+  <!-- MAIN APP SECTION -->
+  <section id="app-section" class="app-wrapper hidden">
+    <header class="app-header">
+      <div>
+        <h2>Recap Keuangan Pribadi</h2>
+        <p id="user-greeting" class="user-greeting">Halo!</p>
+      </div>
+      <button id="logout-btn" class="btn-ghost">Keluar</button>
+    </header>
+
+    <!-- NAVIGATION TABS -->
+    <nav class="tab-nav">
+      <button class="tab-btn active" data-view="tx-view">Transaksi</button>
+      <button class="tab-btn" data-view="saving-view">Tabungan</button>
+      <button class="tab-btn" data-view="wishlist-view">Wishlist</button>
+    </nav>
+
+    <!-- VIEW 1: TRANSAKSI -->
+    <main id="tx-view" class="view-section">
+      <div class="period-bar">
+        <div class="period-toggle">
+          <button id="period-monthly" class="period-btn active" data-mode="monthly">Bulanan</button>
+          <button id="period-yearly" class="period-btn" data-mode="yearly">Tahunan</button>
         </div>
-        <button type="button" id="btn-logout" class="btn-del">Keluar</button>
-      </header>
-
-      <!-- Tombol Menu -->
-      <div class="nav-switch nav-3">
-        <button type="button" id="nav-daily" class="nav-btn active">Transaksi</button>
-        <button type="button" id="nav-savings" class="nav-btn">Tabungan</button>
-        <button type="button" id="nav-wishlist" class="nav-btn">Wishlist</button>
+        <div class="period-inputs">
+          <input type="month" id="filter-month" />
+          <select id="filter-year" class="hidden"></select>
+        </div>
       </div>
 
-      <!-- VIEW 1: Transaksi Harian -->
-      <div id="daily-view" class="view-stack">
-        <section class="card">
-          <div class="section-head">
-            <h2 id="recap-title">Recap Bulanan</h2>
-            <div class="recap-controls">
-              <div class="mode-toggle">
-                <button type="button" id="btn-mode-month" class="mode-btn active">Bulanan</button>
-                <button type="button" id="btn-mode-year" class="mode-btn">Tahunan</button>
-              </div>
-              <input type="month" id="filter-month" />
-              <input type="number" id="filter-year" class="hidden" min="2020" max="2099" />
+      <!-- Floating Glowing Rings -->
+      <div class="rings-container">
+        <div class="ring-item">
+          <div id="ring-income" class="progress-ring ring-green" style="--pct: 0">
+            <div class="ring-inner">
+              <span class="ring-label">Pemasukan</span>
+              <span id="total-income" class="ring-value">Rp 0</span>
             </div>
           </div>
-          <div class="summary-grid">
-            <div class="summary-box income">
-              <div class="ring" id="ring-income" style="--pct: 0; --ring-color: #73bf69;">
-                <span class="ring-pct" id="pct-income">0%</span>
-              </div>
-              <span>Pemasukan</span>
-              <strong id="month-income">Rp0</strong>
-            </div>
-            <div class="summary-box expense">
-              <div class="ring" id="ring-expense" style="--pct: 0; --ring-color: #f2495c;">
-                <span class="ring-pct" id="pct-expense">0%</span>
-              </div>
-              <span>Pengeluaran</span>
-              <strong id="month-expense">Rp0</strong>
-            </div>
-            <div class="summary-box balance">
-              <div class="ring" id="ring-balance" style="--pct: 0; --ring-color: #5794f2;">
-                <span class="ring-pct" id="pct-balance">0%</span>
-              </div>
-              <span>Sisa Saldo</span>
-              <strong id="month-balance">Rp0</strong>
+        </div>
+
+        <div class="ring-item">
+          <div id="ring-expense" class="progress-ring ring-red" style="--pct: 0">
+            <div class="ring-inner">
+              <span class="ring-label">Pengeluaran</span>
+              <span id="total-expense" class="ring-value">Rp 0</span>
             </div>
           </div>
-          <div id="category-breakdown" class="breakdown"></div>
-        </section>
+        </div>
 
-        <section class="card">
-          <h2>Catat Transaksi Baru</h2>
-          <form id="tx-form">
-            <div class="form-row">
-              <div class="field">
-                <label for="tx-type">Jenis</label>
-                <select id="tx-type">
-                  <option value="expense">Pengeluaran</option>
-                  <option value="income">Pemasukan</option>
-                </select>
-              </div>
-              <div class="field">
-                <label for="tx-date">Tanggal</label>
-                <input type="date" id="tx-date" required />
-              </div>
+        <div class="ring-item">
+          <div id="ring-balance" class="progress-ring ring-blue" style="--pct: 0">
+            <div class="ring-inner">
+              <span class="ring-label">Sisa Saldo</span>
+              <span id="total-balance" class="ring-value">Rp 0</span>
             </div>
-
-            <div class="field">
-              <label for="tx-name">Nama Barang / Keterangan</label>
-              <input type="text" id="tx-name" placeholder="Contoh: Kopi susu, Bensin, Gaji" required />
-            </div>
-
-            <div class="form-row">
-              <div class="field">
-                <label for="tx-category">Kategori</label>
-                <select id="tx-category" required></select>
-              </div>
-              <div class="field">
-                <label for="tx-amount">Nominal (Rp)</label>
-                <input type="text" id="tx-amount" inputmode="numeric" placeholder="25,000" required />
-              </div>
-            </div>
-
-            <button type="submit" class="btn-primary" id="btn-save">Simpan Transaksi</button>
-            <p id="app-status" class="status-text"></p>
-          </form>
-        </section>
-
-        <section class="card">
-          <div class="section-head">
-            <h2>Recap Harian</h2>
-            <input type="date" id="filter-date" />
           </div>
-          <p class="daily-total" id="daily-summary"></p>
-          <ul id="tx-list" class="tx-list"></ul>
-        </section>
+        </div>
       </div>
 
-      <!-- VIEW 2: Tabungan -->
-      <div id="savings-view" class="view-stack hidden">
-        <section class="card savings-hero">
-          <span class="savings-label">Total Tabungan Terkumpul</span>
-          <strong class="savings-total" id="savings-total">Rp0</strong>
-          <div id="savings-rings" class="savings-rings"></div>
-        </section>
-
-        <section class="card">
-          <h2>Catat Setoran Tabungan</h2>
-          <form id="sav-form">
-            <div class="form-row">
-              <div class="field">
-                <label for="sav-date">Tanggal</label>
-                <input type="date" id="sav-date" required />
-              </div>
-              <div class="field">
-                <label for="sav-amount">Nominal (Rp)</label>
-                <input type="text" id="sav-amount" inputmode="numeric" placeholder="100,000" required />
-              </div>
+      <!-- Form Transaksi -->
+      <div class="card">
+        <h3>Tambah Transaksi</h3>
+        <form id="tx-form">
+          <div class="form-row">
+            <div class="form-group">
+              <label for="tx-type">Tipe</label>
+              <select id="tx-type">
+                <option value="expense">Pengeluaran</option>
+                <option value="income">Pemasukan</option>
+              </select>
             </div>
-            <div class="field">
-              <label for="sav-name">Tujuan / Keterangan Tabungan</label>
-              <input type="text" id="sav-name" placeholder="Contoh: Dana darurat, Liburan, Beli HP" required />
+            <div class="form-group">
+              <label for="tx-date">Tanggal</label>
+              <input type="date" id="tx-date" required />
             </div>
-            <button type="submit" class="btn-primary btn-savings" id="btn-sav-save">Simpan Tabungan</button>
-            <p id="sav-status" class="status-text"></p>
-          </form>
-        </section>
+          </div>
 
-        <section class="card">
-          <h2>Riwayat Tabungan</h2>
-          <ul id="sav-list" class="tx-list"></ul>
-        </section>
+          <div class="form-group">
+            <label for="tx-name">Nama / Keterangan</label>
+            <input type="text" id="tx-name" placeholder="Contoh: Makan siang / Gaji" required />
+          </div>
+
+          <div class="form-row">
+            <div class="form-group">
+              <label for="tx-category">Kategori</label>
+              <select id="tx-category"></select>
+            </div>
+            <div class="form-group">
+              <label for="tx-amount">Nominal (Rp)</label>
+              <input type="text" inputmode="numeric" id="tx-amount" placeholder="50,000" required />
+            </div>
+          </div>
+
+          <button type="submit" class="btn-primary">Simpan Transaksi</button>
+        </form>
       </div>
 
-      <!-- VIEW 3: Wishlist -->
-      <div id="wishlist-view" class="view-stack hidden">
-        <section class="card wishlist-hero">
-          <span class="savings-label">Total Estimasi Belum Kebeli</span>
-          <strong class="wishlist-total" id="wish-total">Rp0</strong>
-          <p class="subtitle" id="wish-count">0 barang di daftar incaran</p>
-        </section>
+      <!-- List Transaksi -->
+      <div class="card">
+        <h3>Daftar Transaksi</h3>
+        <div id="tx-list" class="item-list"></div>
+      </div>
+    </main>
 
-        <section class="card">
-          <h2>Tambah Wishlist Baru</h2>
-          <form id="wish-form">
-            <div class="field">
-              <label for="wish-name">Nama Barang</label>
-              <input type="text" id="wish-name" placeholder="Contoh: Router MikroTik, Keyboard Mekanikal" required />
-            </div>
-            <div class="form-row">
-              <div class="field">
-                <label for="wish-price">Estimasi Harga (Rp)</label>
-                <input type="text" id="wish-price" inputmode="numeric" placeholder="500,000" required />
-              </div>
-              <div class="field">
-                <label for="wish-priority">Prioritas</label>
-                <select id="wish-priority">
-                  <option value="Penting">Penting</option>
-                  <option value="Sedang" selected>Sedang</option>
-                  <option value="Nanti">Nanti</option>
-                </select>
-              </div>
-            </div>
-            <div class="field">
-              <label for="wish-url">Link Produk / Toko (opsional)</label>
-              <input type="url" id="wish-url" placeholder="https://tokopedia.com/..." />
-            </div>
-            <button type="submit" class="btn-primary btn-wishlist" id="btn-wish-save">Simpan Wishlist</button>
-            <p id="wish-status" class="status-text"></p>
-          </form>
-        </section>
+    <!-- VIEW 2: TABUNGAN -->
+    <main id="saving-view" class="view-section hidden">
+      <div class="rings-container" id="saving-rings"></div>
 
-        <section class="card">
-          <h2>Daftar Wishlist</h2>
-          <ul id="wish-list" class="tx-list"></ul>
-        </section>
+      <div class="card">
+        <h3>Tambah Tabungan</h3>
+        <form id="saving-form">
+          <div class="form-row">
+            <div class="form-group">
+              <label for="sv-date">Tanggal</label>
+              <input type="date" id="sv-date" required />
+            </div>
+            <div class="form-group">
+              <label for="sv-amount">Nominal (Rp)</label>
+              <input type="text" inputmode="numeric" id="sv-amount" placeholder="500,000" required />
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label for="sv-name">Nama Tujuan Tabungan</label>
+            <input type="text" id="sv-name" placeholder="Contoh: Dana Darurat / Beli Motor" required />
+          </div>
+
+          <button type="submit" class="btn-primary">Simpan Tabungan</button>
+        </form>
+      </div>
+
+      <div class="card">
+        <h3>Riwayat Setoran Tabungan</h3>
+        <div id="saving-list" class="item-list"></div>
+      </div>
+    </main>
+
+    <!-- VIEW 3: WISHLIST -->
+    <main id="wishlist-view" class="view-section hidden">
+      <!-- Floating Glowing Rings: Total + Per Kategori -->
+      <div class="rings-container" id="wishlist-rings"></div>
+
+      <div class="card">
+        <h3>Tambah Wishlist Baru</h3>
+        <form id="wishlist-form">
+          <div class="form-group">
+            <label for="wl-name">Nama Barang</label>
+            <input type="text" id="wl-name" placeholder="Contoh: Shockbreaker belakang motor" required />
+          </div>
+
+          <div class="form-row">
+            <div class="form-group">
+              <label for="wl-category">Kategori</label>
+              <select id="wl-category">
+                <option value="Kendaraan / Motor">Kendaraan / Motor</option>
+                <option value="Gadget & Elektronik">Gadget & Elektronik</option>
+                <option value="Fashion">Fashion</option>
+                <option value="Hobi">Hobi</option>
+                <option value="Rumah & Kamar">Rumah & Kamar</option>
+                <option value="Lainnya">Lainnya</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label for="wl-priority">Prioritas</label>
+              <select id="wl-priority">
+                <option value="Penting">Penting</option>
+                <option value="Sedang">Sedang</option>
+                <option value="Nanti">Nanti</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="form-row">
+            <div class="form-group">
+              <label for="wl-price">Estimasi Harga (Rp)</label>
+              <input type="text" inputmode="numeric" id="wl-price" placeholder="500,000" required />
+            </div>
+            <div class="form-group">
+              <label for="wl-paid">Sudah Dibayar / DP (opsional)</label>
+              <input type="text" inputmode="numeric" id="wl-paid" placeholder="0" />
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label for="wl-url">Link Produk / Toko (opsional)</label>
+            <input type="url" id="wl-url" placeholder="https://tokopedia.com/..." />
+          </div>
+
+          <button type="submit" class="btn-primary btn-blue-solid">Simpan Wishlist</button>
+        </form>
+      </div>
+
+      <div class="card">
+        <h3>Daftar Wishlist</h3>
+        <div id="wishlist-list" class="item-list"></div>
+      </div>
+    </main>
+  </section>
+
+  <!-- POST-LOGIN CHOICE MODAL -->
+  <div id="choice-modal" class="modal-overlay hidden">
+    <div class="modal-card">
+      <h3>Mau buka menu apa dulu?</h3>
+      <p>Pilih tampilan awal yang mau lo lihat sekarang</p>
+      <div class="modal-actions">
+        <button class="btn-primary" data-choice="tx-view">Transaksi Harian</button>
+        <button class="btn-secondary" data-choice="saving-view">Tabungan</button>
+        <button class="btn-blue-solid" data-choice="wishlist-view">Wishlist</button>
       </div>
     </div>
   </div>
 
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="app.js"></script>
 </body>
 </html>
