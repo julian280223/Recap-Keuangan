@@ -52,11 +52,24 @@ function bindCommaFormat(inputEl) {
   });
 }
 
+function getSafeUrl(raw) {
+  if (!raw) return '';
+  try {
+    const parsed = new URL(raw);
+    return parsed.protocol === 'http:' || parsed.protocol === 'https:'
+      ? parsed.href
+      : '';
+  } catch {
+    return '';
+  }
+}
+
 // Elemen Auth & Modal
 const authSection = document.getElementById('auth-section');
 const choiceModal = document.getElementById('choice-modal');
 const pickDaily = document.getElementById('pick-daily');
 const pickSavings = document.getElementById('pick-savings');
+const pickWishlist = document.getElementById('pick-wishlist');
 const appSection = document.getElementById('app-section');
 const loginForm = document.getElementById('login-form');
 const loginEmail = document.getElementById('login-email');
@@ -69,8 +82,10 @@ const userEmailEl = document.getElementById('user-email');
 // Elemen Navigasi
 const navDaily = document.getElementById('nav-daily');
 const navSavings = document.getElementById('nav-savings');
+const navWishlist = document.getElementById('nav-wishlist');
 const dailyView = document.getElementById('daily-view');
 const savingsView = document.getElementById('savings-view');
+const wishlistView = document.getElementById('wishlist-view');
 
 // Elemen Transaksi
 const form = document.getElementById('tx-form');
@@ -108,18 +123,33 @@ const savTotalEl = document.getElementById('savings-total');
 const savRingsEl = document.getElementById('savings-rings');
 const savListEl = document.getElementById('sav-list');
 
+// Elemen Wishlist
+const wishForm = document.getElementById('wish-form');
+const wishNameInput = document.getElementById('wish-name');
+const wishPriceInput = document.getElementById('wish-price');
+const wishPriorityInput = document.getElementById('wish-priority');
+const wishUrlInput = document.getElementById('wish-url');
+const btnWishSave = document.getElementById('btn-wish-save');
+const wishStatus = document.getElementById('wish-status');
+const wishTotalEl = document.getElementById('wish-total');
+const wishCountEl = document.getElementById('wish-count');
+const wishListEl = document.getElementById('wish-list');
+
 let currentUserId = null;
 let transactions = [];
 let savings = [];
-let savingTargets = {}; // { 'DANA DARURAT': 10000000 }
+let savingTargets = {};
+let wishlists = [];
 let recapMode = 'month';
 
 function switchView(view) {
-  const isDaily = view === 'daily';
-  dailyView.classList.toggle('hidden', !isDaily);
-  savingsView.classList.toggle('hidden', isDaily);
-  navDaily.classList.toggle('active', isDaily);
-  navSavings.classList.toggle('active', !isDaily);
+  dailyView.classList.toggle('hidden', view !== 'daily');
+  savingsView.classList.toggle('hidden', view !== 'savings');
+  wishlistView.classList.toggle('hidden', view !== 'wishlist');
+
+  navDaily.classList.toggle('active', view === 'daily');
+  navSavings.classList.toggle('active', view === 'savings');
+  navWishlist.classList.toggle('active', view === 'wishlist');
 }
 
 function populateCategories() {
@@ -278,7 +308,6 @@ function renderSavings() {
   const total = savings.reduce((sum, s) => sum + Number(s.amount), 0);
   savTotalEl.textContent = formatRupiah(total);
 
-  // Kelompokkan otomatis per nama tujuan tabungan
   const grouped = {};
   savings.forEach((s) => {
     const label = s.name.trim().toUpperCase();
@@ -373,6 +402,77 @@ function renderSavings() {
   });
 }
 
+function renderWishlists() {
+  const pending = wishlists.filter((w) => !w.purchased);
+  const totalEst = pending.reduce((sum, w) => sum + Number(w.estimated_price), 0);
+  wishTotalEl.textContent = formatRupiah(totalEst);
+  wishCountEl.textContent = `${pending.length} barang belum kebeli`;
+
+  wishListEl.innerHTML = '';
+
+  if (wishlists.length === 0) {
+    const empty = document.createElement('li');
+    empty.className = 'empty-state';
+    empty.textContent = 'Belum ada barang di wishlist.';
+    wishListEl.appendChild(empty);
+    return;
+  }
+
+  const order = { Penting: 0, Sedang: 1, Nanti: 2 };
+  const sorted = [...wishlists].sort((a, b) => {
+    if (a.purchased !== b.purchased) return a.purchased ? 1 : -1;
+    return (order[a.priority] ?? 9) - (order[b.priority] ?? 9);
+  });
+
+  sorted.forEach((w) => {
+    const li = document.createElement('li');
+    li.className = 'tx-item wish-item' + (w.purchased ? ' is-done' : '');
+
+    const info = document.createElement('div');
+    info.className = 'tx-info';
+
+    const title = document.createElement('strong');
+    title.textContent = w.name;
+    const badge = document.createElement('span');
+    const prioKey = (w.priority || 'Sedang').toLowerCase();
+    badge.className = `prio-badge prio-${prioKey}`;
+    badge.textContent = w.priority;
+    title.appendChild(badge);
+
+    const meta = document.createElement('small');
+    meta.textContent = `${formatRupiah(Number(w.estimated_price))}${w.purchased ? ' · Sudah kebeli' : ''}`;
+    info.append(title, meta);
+
+    const actions = document.createElement('div');
+    actions.className = 'wish-actions';
+
+    const safeHref = getSafeUrl(w.url);
+    if (safeHref) {
+      const link = document.createElement('a');
+      link.className = 'wish-link';
+      link.href = safeHref;
+      link.target = '_blank';
+      link.rel = 'noopener noreferrer';
+      link.textContent = 'Buka Link';
+      actions.appendChild(link);
+    }
+
+    const checkBtn = document.createElement('button');
+    checkBtn.className = 'btn-check';
+    checkBtn.textContent = w.purchased ? 'Batal' : 'Kebeli';
+    checkBtn.addEventListener('click', () => toggleWishlistPurchased(w.id, !w.purchased));
+
+    const delBtn = document.createElement('button');
+    delBtn.className = 'btn-del';
+    delBtn.textContent = 'Hapus';
+    delBtn.addEventListener('click', () => deleteWishlist(w.id));
+
+    actions.append(checkBtn, delBtn);
+    li.append(info, actions);
+    wishListEl.appendChild(li);
+  });
+}
+
 async function fetchTransactions() {
   const { data, error } = await db
     .from('transactions')
@@ -414,6 +514,20 @@ async function fetchSavings() {
   renderSavings();
 }
 
+async function fetchWishlists() {
+  const { data, error } = await db
+    .from('wishlists')
+    .select('*')
+    .order('created_at', { ascending: false });
+
+  if (error) {
+    wishStatus.textContent = 'Gagal memuat wishlist: ' + error.message;
+    return;
+  }
+  wishlists = data || [];
+  renderWishlists();
+}
+
 async function deleteTransaction(id) {
   const { error } = await db.from('transactions').delete().eq('id', id);
   if (error) {
@@ -435,18 +549,47 @@ async function deleteSaving(id) {
   renderSavings();
 }
 
+async function toggleWishlistPurchased(id, nextState) {
+  const { error } = await db
+    .from('wishlists')
+    .update({ purchased: nextState })
+    .eq('id', id);
+
+  if (error) {
+    wishStatus.textContent = 'Gagal mengubah status: ' + error.message;
+    return;
+  }
+  const target = wishlists.find((w) => w.id === id);
+  if (target) target.purchased = nextState;
+  renderWishlists();
+}
+
+async function deleteWishlist(id) {
+  const { error } = await db.from('wishlists').delete().eq('id', id);
+  if (error) {
+    wishStatus.textContent = 'Gagal menghapus: ' + error.message;
+    return;
+  }
+  wishlists = wishlists.filter((w) => w.id !== id);
+  renderWishlists();
+}
+
 function showApp(user, showPopup = false) {
   currentUserId = user.id;
   authSection.classList.add('hidden');
   appSection.classList.remove('hidden');
-  userEmailEl.textContent = `Login sebagai ${user.email}`;
+  const displayName = user.user_metadata?.display_name || user.email;
+  userEmailEl.textContent = `Halo, ${displayName}`;
+
   if (showPopup) {
     choiceModal.classList.remove('hidden');
   } else {
     choiceModal.classList.add('hidden');
   }
+
   fetchTransactions();
   fetchSavings();
+  fetchWishlists();
 }
 
 function showAuth() {
@@ -457,6 +600,7 @@ function showAuth() {
   transactions = [];
   savings = [];
   savingTargets = {};
+  wishlists = [];
 }
 
 // Event Login, Logout & Modal
@@ -491,8 +635,14 @@ pickSavings.addEventListener('click', () => {
   switchView('savings');
 });
 
+pickWishlist.addEventListener('click', () => {
+  choiceModal.classList.add('hidden');
+  switchView('wishlist');
+});
+
 navDaily.addEventListener('click', () => switchView('daily'));
 navSavings.addEventListener('click', () => switchView('savings'));
+navWishlist.addEventListener('click', () => switchView('wishlist'));
 
 btnLogout.addEventListener('click', async () => {
   await db.auth.signOut();
@@ -600,8 +750,46 @@ savForm.addEventListener('submit', async (e) => {
   setTimeout(() => { savStatus.textContent = ''; }, 2000);
 });
 
+// Event Wishlist
+wishForm.addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const price = Number(wishPriceInput.value.replace(/\D/g, ''));
+  if (!wishNameInput.value.trim() || price <= 0) return;
+
+  btnWishSave.disabled = true;
+  wishStatus.textContent = 'Menyimpan...';
+
+  const { data, error } = await db
+    .from('wishlists')
+    .insert({
+      name: wishNameInput.value.trim(),
+      estimated_price: price,
+      priority: wishPriorityInput.value,
+      url: wishUrlInput.value.trim() || null,
+      purchased: false
+    })
+    .select()
+    .single();
+
+  btnWishSave.disabled = false;
+
+  if (error) {
+    wishStatus.textContent = 'Gagal menyimpan: ' + error.message;
+    return;
+  }
+
+  wishlists.unshift(data);
+  wishNameInput.value = '';
+  wishPriceInput.value = '';
+  wishUrlInput.value = '';
+  wishStatus.textContent = 'Wishlist tersimpan!';
+  renderWishlists();
+  setTimeout(() => { wishStatus.textContent = ''; }, 2000);
+});
+
 bindCommaFormat(amountInput);
 bindCommaFormat(savAmountInput);
+bindCommaFormat(wishPriceInput);
 
 // Inisialisasi awal
 const today = getTodayISO();
