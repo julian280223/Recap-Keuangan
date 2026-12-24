@@ -1,0 +1,511 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Market Monitor — Kurs & Saham IDX</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    :root {
+      --bg: #0b0e14;
+      --surface: rgba(20, 24, 33, 0.88);
+      --border: rgba(255, 255, 255, 0.08);
+      --text: #e6edf3;
+      --muted: #8b949e;
+      --orange: #ff7a18;
+      --orange-2: #ffb347;
+      --blue: #3b82f6;
+      --green: #22c55e;
+      --purple: #a855f7;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background-color: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      overflow-x: hidden;
+      position: relative;
+    }
+
+    .bg-glow {
+      position: fixed;
+      inset: 0;
+      background:
+        radial-gradient(circle at 12% 10%, rgba(255, 122, 24, 0.22), transparent 36%),
+        radial-gradient(circle at 88% 18%, rgba(59, 130, 246, 0.20), transparent 38%),
+        radial-gradient(circle at 55% 90%, rgba(168, 85, 247, 0.16), transparent 40%);
+      pointer-events: none;
+      z-index: -2;
+    }
+
+    .bg-grid {
+      position: fixed;
+      inset: 0;
+      background-image:
+        linear-gradient(rgba(255, 255, 255, 0.025) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(255, 255, 255, 0.025) 1px, transparent 1px);
+      background-size: 36px 36px;
+      pointer-events: none;
+      z-index: -1;
+    }
+
+    .container {
+      width: 100%;
+      max-width: 960px;
+      margin: 0 auto;
+      padding: 28px 16px 60px;
+    }
+
+    .header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-bottom: 24px;
+    }
+
+    .header h1 {
+      font-size: 24px;
+      background: linear-gradient(90deg, var(--orange), var(--orange-2));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .header p {
+      font-size: 13px;
+      color: var(--muted);
+      margin-top: 4px;
+    }
+
+    .header-actions {
+      display: flex;
+      gap: 8px;
+    }
+
+    .btn {
+      padding: 9px 14px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      text-decoration: none;
+      transition: all 0.2s ease;
+    }
+
+    .btn:hover {
+      border-color: rgba(255, 255, 255, 0.22);
+      background: rgba(255, 255, 255, 0.08);
+    }
+
+    .btn-orange {
+      background: linear-gradient(135deg, var(--orange), #e55f00);
+      border-color: transparent;
+      color: #fff;
+    }
+
+    .btn-orange:hover {
+      opacity: 0.92;
+    }
+
+    /* KURS GRID */
+    .fx-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+
+    .fx-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 16px;
+      backdrop-filter: blur(12px);
+    }
+
+    .fx-pair {
+      font-size: 12px;
+      color: var(--muted);
+      font-weight: 600;
+      letter-spacing: 0.5px;
+    }
+
+    .fx-rate {
+      font-size: 20px;
+      font-weight: 800;
+      color: var(--text);
+      margin-top: 6px;
+    }
+
+    .fx-sub {
+      font-size: 11px;
+      color: var(--muted);
+      margin-top: 4px;
+    }
+
+    .fx-status {
+      font-size: 12px;
+      color: var(--muted);
+      margin-bottom: 14px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--green);
+      display: inline-block;
+      box-shadow: 0 0 8px var(--green);
+    }
+
+    .dot.error {
+      background: #ef4444;
+      box-shadow: 0 0 8px #ef4444;
+    }
+
+    /* CARD */
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 20px;
+      margin-bottom: 18px;
+      backdrop-filter: blur(12px);
+    }
+
+    .card h2 {
+      font-size: 16px;
+      margin-bottom: 14px;
+    }
+
+    /* CONVERTER */
+    .conv-row {
+      display: grid;
+      grid-template-columns: 1.2fr 0.9fr 1.2fr;
+      gap: 12px;
+      align-items: end;
+    }
+
+    .form-group {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .form-group label {
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .form-group input,
+    .form-group select {
+      width: 100%;
+      padding: 11px 12px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: rgba(11, 14, 20, 0.85);
+      color: var(--text);
+      font-size: 14px;
+      outline: none;
+    }
+
+    .form-group input:focus,
+    .form-group select:focus {
+      border-color: var(--orange);
+    }
+
+    .conv-result {
+      padding: 11px 14px;
+      border-radius: 10px;
+      background: rgba(59, 130, 246, 0.14);
+      border: 1px solid rgba(59, 130, 246, 0.35);
+      color: #93c5fd;
+      font-weight: 800;
+      font-size: 15px;
+      min-height: 41px;
+      display: flex;
+      align-items: center;
+    }
+
+    /* TICKER BUTTONS */
+    .ticker-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+
+    .ticker-btn {
+      padding: 8px 14px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: rgba(11, 14, 20, 0.75);
+      color: var(--muted);
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+
+    .ticker-btn:hover {
+      color: var(--text);
+      border-color: rgba(255, 255, 255, 0.2);
+    }
+
+    .ticker-btn.active {
+      background: linear-gradient(135deg, var(--orange), #e55f00);
+      color: #fff;
+      border-color: transparent;
+      box-shadow: 0 4px 14px rgba(255, 122, 24, 0.35);
+    }
+
+    .chart-box {
+      width: 100%;
+      height: 460px;
+      border-radius: 12px;
+      overflow: hidden;
+      border: 1px solid var(--border);
+      background: #0d1118;
+    }
+
+    .footnote {
+      font-size: 12px;
+      color: var(--muted);
+      margin-top: 12px;
+      line-height: 1.5;
+    }
+
+    @media (max-width: 760px) {
+      .fx-grid {
+        grid-template-columns: repeat(2, 1fr);
+      }
+
+      .conv-row {
+        grid-template-columns: 1fr;
+      }
+
+      .chart-box {
+        height: 360px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="bg-glow"></div>
+  <div class="bg-grid"></div>
+
+  <div class="container">
+    <header class="header">
+      <div>
+        <h1>Market Monitor</h1>
+        <p>Kurs mata uang (Frankfurter API) & grafik saham IDX (TradingView)</p>
+      </div>
+      <div class="header-actions">
+        <button id="refresh-fx" class="btn btn-orange">Refresh Kurs</button>
+        <a href="index.html" class="btn">← Kembali ke Keuangan</a>
+      </div>
+    </header>
+
+    <div class="fx-status">
+      <span id="status-dot" class="dot"></span>
+      <span id="status-text">Mengambil kurs terbaru...</span>
+    </div>
+
+    <!-- KURS CARDS -->
+    <section class="fx-grid">
+      <div class="fx-card">
+        <div class="fx-pair">USD / IDR</div>
+        <div id="rate-USD" class="fx-rate">-</div>
+        <div class="fx-sub">1 Dolar AS</div>
+      </div>
+      <div class="fx-card">
+        <div class="fx-pair">EUR / IDR</div>
+        <div id="rate-EUR" class="fx-rate">-</div>
+        <div class="fx-sub">1 Euro</div>
+      </div>
+      <div class="fx-card">
+        <div class="fx-pair">SGD / IDR</div>
+        <div id="rate-SGD" class="fx-rate">-</div>
+        <div class="fx-sub">1 Dolar Singapura</div>
+      </div>
+      <div class="fx-card">
+        <div class="fx-pair">JPY / IDR</div>
+        <div id="rate-JPY" class="fx-rate">-</div>
+        <div class="fx-sub">1 Yen Jepang</div>
+      </div>
+    </section>
+
+    <!-- KONVERTER CEPAT -->
+    <section class="card">
+      <h2>Kalkulator Konversi ke Rupiah</h2>
+      <div class="conv-row">
+        <div class="form-group">
+          <label for="conv-amount">Nominal Asing</label>
+          <input type="text" inputmode="decimal" id="conv-amount" value="100" placeholder="100" />
+        </div>
+        <div class="form-group">
+          <label for="conv-currency">Mata Uang</label>
+          <select id="conv-currency">
+            <option value="USD">USD (Dolar AS)</option>
+            <option value="EUR">EUR (Euro)</option>
+            <option value="SGD">SGD (Dolar Singapura)</option>
+            <option value="JPY">JPY (Yen Jepang)</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Estimasi Rupiah (IDR)</label>
+          <div id="conv-result" class="conv-result">Rp 0</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TRADINGVIEW CHART -->
+    <section class="card">
+      <h2>Grafik Saham IDX & IHSG</h2>
+      <div class="ticker-bar">
+        <button class="ticker-btn active" data-symbol="IDX:BBCA">BBCA</button>
+        <button class="ticker-btn" data-symbol="IDX:BBRI">BBRI</button>
+        <button class="ticker-btn" data-symbol="IDX:BMRI">BMRI</button>
+        <button class="ticker-btn" data-symbol="IDX:TLKM">TLKM</button>
+        <button class="ticker-btn" data-symbol="IDX:COMPOSITE">IHSG</button>
+        <button class="ticker-btn" data-symbol="FX_IDC:USDIDR">Chart USD/IDR</button>
+      </div>
+      <div id="tv-chart" class="chart-box"></div>
+      <p class="footnote">
+        Catatan: Kurs menggunakan kurs referensi harian dari bank sentral (Frankfurter API v2),
+        jadi bisa sedikit berbeda dari kurs jual/beli bank atau money changer.
+        Data saham IDX mengikuti ketersediaan dan jeda waktu dari TradingView.
+      </p>
+    </section>
+  </div>
+
+  <!-- TradingView Official Script -->
+  <script type="text/javascript" src="https://s3.tradingview.com/tv.js"></script>
+  <script>
+    const CURRENCIES = ["USD", "EUR", "SGD", "JPY"];
+    let ratesToIdr = {};
+
+    const statusDot = document.getElementById("status-dot");
+    const statusText = document.getElementById("status-text");
+    const convAmount = document.getElementById("conv-amount");
+    const convCurrency = document.getElementById("conv-currency");
+    const convResult = document.getElementById("conv-result");
+
+    function formatRp(num) {
+      return "Rp " + Math.round(num).toLocaleString("id-ID");
+    }
+
+    // 1. Challenge utama: fetch() REST API publik (Frankfurter v2)
+    async function loadExchangeRates() {
+      statusDot.classList.remove("error");
+      statusText.textContent = "Mengambil kurs terbaru dari api.frankfurter.dev...";
+
+      try {
+        const res = await fetch(
+          "https://api.frankfurter.dev/v2/rates?base=IDR&quotes=USD,EUR,SGD,JPY"
+        );
+        if (!res.ok) {
+          throw new Error("HTTP " + res.status);
+        }
+
+        const rows = await res.json();
+        let refDate = "";
+
+        rows.forEach((row) => {
+          if (row.rate > 0) {
+            const idrValue = 1 / row.rate;
+            ratesToIdr[row.quote] = idrValue;
+            refDate = row.date || refDate;
+
+            const el = document.getElementById("rate-" + row.quote);
+            if (el) {
+              el.textContent =
+                row.quote === "JPY"
+                  ? "Rp " + idrValue.toLocaleString("id-ID", { maximumFractionDigits: 2 })
+                  : formatRp(idrValue);
+            }
+          }
+        });
+
+        statusText.textContent = refDate
+          ? `Kurs referensi berhasil dimuat (tanggal data: ${refDate})`
+          : "Kurs referensi berhasil dimuat.";
+        updateConverter();
+      } catch (err) {
+        statusDot.classList.add("error");
+        statusText.textContent = "Gagal mengambil kurs: " + err.message;
+      }
+    }
+
+    // 2. Konverter otomatis ke Rupiah
+    function updateConverter() {
+      const clean = convAmount.value.replace(/[^0-9.]/g, "");
+      const amount = parseFloat(clean) || 0;
+      const code = convCurrency.value;
+      const rate = ratesToIdr[code] || 0;
+
+      if (rate <= 0) {
+        convResult.textContent = "Menunggu kurs...";
+        return;
+      }
+      convResult.textContent = formatRp(amount * rate);
+    }
+
+    convAmount.addEventListener("input", updateConverter);
+    convCurrency.addEventListener("change", updateConverter);
+    document.getElementById("refresh-fx").addEventListener("click", loadExchangeRates);
+
+    // 3. Render TradingView Chart (dark mode)
+    function loadTradingView(symbol) {
+      const container = document.getElementById("tv-chart");
+      container.innerHTML = "";
+      if (typeof TradingView === "undefined") {
+        container.innerHTML =
+          '<p style="padding:20px;color:#8b949e;font-size:13px;">Gagal memuat TradingView (cek koneksi internet atau adblocker).</p>';
+        return;
+      }
+
+      new TradingView.widget({
+        autosize: true,
+        symbol: symbol,
+        interval: "D",
+        timezone: "Asia/Jakarta",
+        theme: "dark",
+        style: "1",
+        locale: "id",
+        backgroundColor: "#0d1118",
+        gridColor: "rgba(255, 255, 255, 0.05)",
+        enable_publishing: false,
+        hide_top_toolbar: false,
+        save_image: false,
+        container_id: "tv-chart",
+      });
+    }
+
+    document.querySelectorAll(".ticker-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".ticker-btn").forEach((b) => b.classList.remove("active"));
+        btn.classList.add("active");
+        loadTradingView(btn.dataset.symbol);
+      });
+    });
+
+    // Jalankan pertama kali
+    loadExchangeRates();
+    loadTradingView("IDX:BBCA");
+  </script>
+</body>
+</html>
